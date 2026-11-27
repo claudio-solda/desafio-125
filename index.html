@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14213d">
+<title>Desafio 125</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --fundo:#14213d;
+  --papel:#fbf8f1;
+  --tinta:#1d2b4a;
+  --linha:#c9cfdb;
+  --ouro:#fca311;
+  --marcado:#1faa59;
+  --marcado-texto:#ffffff;
+  --suave:#8d99b3;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--fundo);color:#fff;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif}
+body{padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+.topo{padding:16px 14px 10px}
+h1{margin:0;font-size:22px;letter-spacing:.2px}
+.meta{display:flex;align-items:center;gap:8px;margin-top:8px}
+.meta label{font-size:13px;color:var(--suave)}
+.meta input{flex:1;min-width:0;background:transparent;border:0;border-bottom:1px dashed var(--suave);color:#fff;font-size:16px;padding:4px 2px;font-family:inherit}
+.meta input:focus{outline:none;border-bottom-color:var(--ouro)}
+.resumo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 10px}
+.caixa{background:rgba(255,255,255,.07);border-radius:12px;padding:10px 12px}
+.caixa small{display:block;color:var(--suave);font-size:12px}
+.caixa b{font-size:20px;display:block;margin-top:2px}
+.caixa.dest b{color:var(--ouro)}
+.barra{height:10px;background:rgba(255,255,255,.12);border-radius:6px;overflow:hidden}
+.barra i{display:block;height:100%;width:0;background:var(--ouro);transition:width .3s}
+.pct{font-size:12px;color:var(--suave);margin-top:5px;display:flex;justify-content:space-between}
+.folha{background:var(--papel);color:var(--tinta);margin:10px 8px;border-radius:10px;padding:10px 6px 8px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.folha .tit{display:flex;justify-content:space-between;font-size:12px;color:#5b6783;padding:0 6px 6px}
+.duas{display:flex;gap:10px;align-items:flex-start}
+.tab{flex:1;display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--linha);border-left:1px solid var(--linha)}
+.c{border-right:1px solid var(--linha);border-bottom:1px solid var(--linha);text-align:center;padding:9px 0;font-size:13px;font-weight:700;cursor:pointer;user-select:none;-webkit-user-select:none;transition:background .15s,color .15s}
+.c:active{transform:scale(.94)}
+.c.ok{background:var(--marcado);color:var(--marcado-texto)}
+.acoes{display:flex;gap:10px;padding:6px 8px 24px}
+.acoes button{flex:1;padding:12px;border-radius:10px;border:1px solid var(--suave);background:transparent;color:#fff;font-size:14px;font-family:inherit}
+.acoes button.perigo{border-color:#ef6b6b;color:#ff9a9a}
+.dica{font-size:12px;color:var(--suave);padding:0 14px 8px}
+.acoes button.ativo{background:#ef6b6b;border-color:#ef6b6b;color:#fff}
+body.apagando .c.ok{outline:2px dashed #ef6b6b;outline-offset:-3px}
+</style>
+</head>
+<body>
+<div class="topo">
+  <h1>Desafio 125</h1>
+  <div class="meta"><label for="meta">Meta:</label><input id="meta" placeholder="Ex.: Viagem do Sarã" maxlength="40"></div>
+  <div class="resumo">
+    <div class="caixa dest"><small>Já guardei</small><b id="guardado">R$ 0</b></div>
+    <div class="caixa"><small>Falta guardar</small><b id="falta">R$ 15.750</b></div>
+  </div>
+  <div class="barra"><i id="prog"></i></div>
+  <div class="pct"><span id="qtd">0 de 250 marcados</span><span id="pct">0%</span></div>
+</div>
+
+<div class="dica">Toque no número quando guardar aquele valor. Depois de verde, ele só sai com o botão "Apagar um número" ou "Zerar tudo".</div>
+
+<div class="folha">
+  <div class="tit"><span>1 → 125</span><span>125 → 1</span></div>
+  <div class="duas">
+    <div class="tab" id="esq"></div>
+    <div class="tab" id="dir"></div>
+  </div>
+</div>
+
+<div class="acoes">
+  <button id="apagar">Apagar um número</button>
+  <button id="limpar" class="perigo">Zerar tudo</button>
+</div>
+
+<script>
+(function(){
+  var CHAVE='desafio125_v1';
+  var TOTAL=15750; // 2 x (1+2+...+125)
+  var estado={meta:'',esq:{},dir:{}};
+  try{var s=localStorage.getItem(CHAVE);if(s)estado=JSON.parse(s);}catch(e){}
+  estado.esq=estado.esq||{};estado.dir=estado.dir||{};
+
+  function salvar(){try{localStorage.setItem(CHAVE,JSON.stringify(estado));}catch(e){}}
+  function reais(v){return 'R$ '+v.toLocaleString('pt-BR');}
+
+  var esq=document.getElementById('esq'),dir=document.getElementById('dir');
+  var modoApagar=false;
+  var btnApagar=document.getElementById('apagar');
+  btnApagar.addEventListener('click',function(){
+    modoApagar=!modoApagar;
+    btnApagar.classList.toggle('ativo',modoApagar);
+    btnApagar.textContent=modoApagar?'Apagando… (toque para sair)':'Apagar um número';
+    document.body.classList.toggle('apagando',modoApagar);
+  });
+
+  function montar(el,lado,desc){
+    // 25 linhas x 5 colunas. Esquerda: 1..125 de cima para baixo. Direita: 125..1.
+    for(var i=0;i<125;i++){
+      var n=desc?125-i:i+1;
+      var d=document.createElement('div');
+      d.className='c'+(estado[lado][n]?' ok':'');
+      d.textContent=n;
+      d.setAttribute('role','button');
+      d.setAttribute('aria-pressed',estado[lado][n]?'true':'false');
+      (function(n,d,lado){
+        d.addEventListener('click',function(){
+          if(modoApagar){
+            if(estado[lado][n]){delete estado[lado][n];d.classList.remove('ok');}
+          }else{
+            if(estado[lado][n])return; // já marcado: só sai no modo Apagar ou Zerar tudo
+            estado[lado][n]=1;d.classList.add('ok');if(navigator.vibrate)navigator.vibrate(15);
+          }
+          d.setAttribute('aria-pressed',estado[lado][n]?'true':'false');
+          salvar();atualizar();
+        });
+      })(n,d,lado);
+      el.appendChild(d);
+    }
+  }
+
+  function atualizar(){
+    var soma=0,qtd=0,k;
+    for(k in estado.esq){soma+=+k;qtd++;}
+    for(k in estado.dir){soma+=+k;qtd++;}
+    document.getElementById('guardado').textContent=reais(soma);
+    document.getElementById('falta').textContent=reais(TOTAL-soma);
+    var p=soma/TOTAL*100;
+    document.getElementById('prog').style.width=p+'%';
+    document.getElementById('pct').textContent=(p<10&&p>0?p.toFixed(1):Math.round(p))+'%';
+    document.getElementById('qtd').textContent=qtd+' de 250 marcados';
+  }
+
+  var meta=document.getElementById('meta');
+  meta.value=estado.meta||'';
+  meta.addEventListener('input',function(){estado.meta=meta.value;salvar();});
+
+  document.getElementById('limpar').addEventListener('click',function(){
+    if(confirm('Zerar todos os números marcados? Isso não pode ser desfeito.')){
+      estado.esq={};estado.dir={};salvar();
+      esq.innerHTML='';dir.innerHTML='';
+      montar(esq,'esq',false);montar(dir,'dir',true);atualizar();
+    }
+  });
+
+  montar(esq,'esq',false);
+  montar(dir,'dir',true);
+  atualizar();
+})();
+if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){});}
+</script>
+</body>
+</html>
